@@ -1,0 +1,134 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="utf-8">
+  <style>
+    body {
+      width: 300px;
+      padding: 20px;
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, sans-serif;
+      margin: 0;
+    }
+    
+    .header {
+      text-align: center;
+      margin-bottom: 20px;
+    }
+    
+    .header h1 {
+      font-size: 18px;
+      margin: 0;
+      color: #333;
+    }
+    
+    .header p {
+      font-size: 12px;
+      color: #666;
+      margin: 5px 0 0 0;
+    }
+    
+    .status {
+      padding: 10px;
+      border-radius: 6px;
+      margin-bottom: 15px;
+      font-size: 14px;
+    }
+    
+    .status.active {
+      background-color: #d4edda;
+      color: #155724;
+      border: 1px solid #c3e6cb;
+    }
+    
+    .status.inactive {
+      background-color: #f8d7da;
+      color: #721c24;
+      border: 1px solid #f5c6cb;
+    }
+    
+    .instructions {
+      font-size: 13px;
+      line-height: 1.4;
+      color: #666;
+      margin-bottom: 15px;
+    }
+    
+    .instructions h3 {
+      font-size: 14px;
+      color: #333;
+      margin: 0 0 8px 0;
+    }
+    
+    .instructions ol {
+      padding-left: 18px;
+      margin: 8px 0;
+    }
+    
+    .instructions li {
+      margin-bottom: 4px;
+    }
+    
+    .csv-format {
+      background: #f8f9fa;
+      border: 1px solid #dee2e6;
+      border-radius: 4px;
+      padding: 8px;
+      font-family: 'Courier New', monospace;
+      font-size: 11px;
+      margin: 8px 0;
+      overflow-x: auto;
+    }
+    
+    .footer {
+      font-size: 11px;
+      color: #999;
+      text-align: center;
+      margin-top: 15px;
+      padding-top: 15px;
+      border-top: 1px solid #eee;
+    }
+  </style>
+</head>
+<body>
+  <div class="header">
+    <h1>📊 CSV 數據上傳器</h1>
+    <p>for MacroMicro</p>
+  </div>
+  
+  <div id="status" class="status">
+    檢查中...
+  </div>
+  
+  <div class="instructions">
+    <h3>使用方法：</h3>
+    <ol>
+      <li>前往 <a href="https://www.macromicro.me/toolbox/chart-builder/line" target="_blank">MacroMicro 圖表工具</a></li>
+      <li>點擊 "📁 上傳 CSV" 按鈕</li>
+      <li>選擇您的 CSV 檔案</li>
+      <li>選擇日期和數值欄位</li>
+      <li>確認新增到圖表</li>
+    </ol>
+    
+    <h3>CSV 格式範例：</h3>
+    <div class="csv-format">
+date,台灣-加權股價指數
+1995-01-05,7051.4900
+1995-01-06,6919.3100
+1995-01-07,6915.4000
+    </div>
+    
+    <p><strong>支援格式：</strong></p>
+    <ul>
+      <li>日期格式：YYYY-MM-DD, MM/DD/YYYY</li>
+      <li>數值格式：小數點數字</li>
+      <li>可同時新增多個數據欄位</li>
+    </ul>
+  </div>
+  
+  <div class="footer">
+    版本 1.0 | 適用於 MacroMicro
+  </div>
+
+  <script src="popup.js"></script>
+</body>
+</html>

@@ -1,0 +1,35 @@
+{
+  "manifest_version": 3,
+  "name": "MacroMicro CSV Data Uploader",
+  "version": "1.0",
+  "description": "Upload CSV files and add time series data to MacroMicro Highcharts",
+  
+  "permissions": [
+    "activeTab",
+    "scripting"
+  ],
+  
+  "host_permissions": [
+    "https://www.macromicro.me/*"
+  ],
+  
+  "content_scripts": [
+    {
+      "matches": ["https://www.macromicro.me/toolbox/chart-builder/*"],
+      "js": ["content.js"],
+      "css": ["style.css"]
+    }
+  ],
+  
+  "web_accessible_resources": [
+    {
+      "resources": ["injected.js"],
+      "matches": ["https://www.macromicro.me/*"]
+    }
+  ],
+  
+  "action": {
+    "default_popup": "popup.html",
+    "default_title": "CSV Data Uploader"
+  }
+}
