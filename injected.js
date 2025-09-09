@@ -4,6 +4,111 @@
   
   console.log('MacroMicro CSV Uploader: Injected script loaded');
   
+  // Get unique color for CSV series that doesn't conflict with existing chart colors
+  function getUniqueSeriesColor() {
+    const usedColors = [];
+    
+    try {
+      // Check Highcharts charts for existing colors
+      if (window.Highcharts && window.Highcharts.charts) {
+        window.Highcharts.charts.forEach(chart => {
+          if (chart && chart.series) {
+            chart.series.forEach(series => {
+              if (series && series.color) {
+                usedColors.push(series.color.toLowerCase());
+              }
+            });
+          }
+        });
+      }
+      
+      // Default color palette (avoiding common chart colors)
+      const colorPalette = [
+        'hsl(10, 80%, 55%)',   // Red-orange
+        'hsl(40, 85%, 50%)',   // Orange
+        'hsl(75, 70%, 45%)',   // Yellow-green
+        'hsl(120, 60%, 45%)',  // Green
+        'hsl(180, 65%, 50%)',  // Cyan
+        'hsl(210, 75%, 55%)',  // Blue
+        'hsl(270, 70%, 60%)',  // Purple
+        'hsl(320, 75%, 55%)',  // Pink
+        'hsl(350, 80%, 55%)',  // Red
+        'hsl(25, 80%, 50%)',   // Dark orange
+        'hsl(60, 70%, 40%)',   // Olive
+        'hsl(150, 65%, 45%)',  // Teal
+        'hsl(240, 70%, 60%)',  // Indigo
+        'hsl(300, 75%, 55%)'   // Magenta
+      ];
+      
+      // Find first unused color
+      for (const color of colorPalette) {
+        const isUsed = usedColors.some(usedColor => {
+          return areColorsSimilar(color, usedColor);
+        });
+        
+        if (!isUsed) {
+          console.log('📊 Selected unique color for CSV series:', color);
+          return color;
+        }
+      }
+      
+      // Fallback: generate random color with hue not in used colors
+      const usedHues = extractHuesFromColors(usedColors);
+      let attempts = 0;
+      while (attempts < 50) {
+        const hue = Math.floor(Math.random() * 360);
+        if (!usedHues.some(usedHue => Math.abs(hue - usedHue) < 30)) {
+          const color = `hsl(${hue}, 70%, 50%)`;
+          console.log('📊 Generated random unique color for CSV series:', color);
+          return color;
+        }
+        attempts++;
+      }
+      
+    } catch (error) {
+      console.error('Error getting unique series color:', error);
+    }
+    
+    // Final fallback
+    const fallbackColor = `hsl(${Math.random() * 360}, 70%, 50%)`;
+    console.log('📊 Using fallback color for CSV series:', fallbackColor);
+    return fallbackColor;
+  }
+
+  // Helper function to check if two colors are similar
+  function areColorsSimilar(color1, color2) {
+    try {
+      if (color1.toLowerCase() === color2.toLowerCase()) {
+        return true;
+      }
+      
+      const hue1 = extractHueFromColor(color1);
+      const hue2 = extractHueFromColor(color2);
+      
+      if (hue1 !== null && hue2 !== null) {
+        return Math.abs(hue1 - hue2) < 30 || Math.abs(hue1 - hue2) > 330;
+      }
+      
+      return false;
+    } catch (error) {
+      return false;
+    }
+  }
+
+  // Extract hue value from color string
+  function extractHueFromColor(color) {
+    const hslMatch = color.match(/hsl\s*\(\s*(\d+)/);
+    if (hslMatch) {
+      return parseInt(hslMatch[1]);
+    }
+    return null;
+  }
+
+  // Extract hues from array of colors
+  function extractHuesFromColors(colors) {
+    return colors.map(color => extractHueFromColor(color)).filter(hue => hue !== null);
+  }
+  
   // Listen for CSV data events
   document.addEventListener('csvDataReady', function(event) {
     const { chartSeries, seriesName } = event.detail;
@@ -25,10 +130,12 @@
           ]);
           
           // Add new series
+          const uniqueColor = getUniqueSeriesColor();
           chart.addSeries({
             name: seriesName,
             data: data,
-            type: 'line'
+            type: 'line',
+            color: uniqueColor
           });
           
           console.log('Successfully added series to Highcharts:', seriesName);
@@ -141,11 +248,12 @@
               parseFloat(point[1])
             ]);
             
+            const uniqueColor = getUniqueSeriesColor();
             chart.addSeries({
               name: seriesName,
               data: data,
               type: 'line',
-              color: `hsl(${Math.random() * 360}, 70%, 50%)` // Random color
+              color: uniqueColor
             });
             
             console.log('Successfully added CSV data to chart');

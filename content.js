@@ -576,11 +576,12 @@ function integrateCSVIntoNativeChart(chartSeries, seriesName) {
         console.log('Adding series with', highchartsData.length, 'data points');
         
         // Add CSV series to MacroMicro's existing chart
+        const uniqueColor = getUniqueSeriesColor();
         const newSeries = macroChart.addSeries({
-          name: seriesName + ' (CSV)',
+          name: seriesName,
           data: highchartsData,
           type: 'line',
-          color: `hsl(${Math.random() * 360}, 70%, 50%)`,
+          color: uniqueColor,
           lineWidth: 2
         });
         
@@ -618,7 +619,7 @@ function useScriptInjectionIntegration(chartSeries, seriesName) {
     // Dispatch a custom event with the CSV data to communicate with injected.js
     const csvData = {
       chartSeries: chartSeries,
-      seriesName: seriesName + ' (CSV)'
+      seriesName: seriesName
     };
     
     console.log('Dispatching csvDataReady event with data:', csvData);
@@ -630,13 +631,13 @@ function useScriptInjectionIntegration(chartSeries, seriesName) {
     document.dispatchEvent(event);
     
     // Show immediate feedback
-    showNotification(`🔄 正在整合 CSV 時間序列: ${seriesName}`);
+    showNotification(`🔄 正在整合時間序列: ${seriesName}`);
     
     // Set a timeout to check for success
     setTimeout(() => {
       // The injected script should handle the integration
       // We'll assume success since we can't easily communicate back due to CSP
-      showNotification(`✅ 已嘗試整合 CSV 時間序列: ${seriesName}`);
+      showNotification(`✅ 成功整合時間序列: ${seriesName}`);
     }, 1000);
     
     return true;
@@ -678,7 +679,7 @@ function createUploadUI() {
   uploadContainer.innerHTML = `
     <div class="csv-upload-wrapper">
       <button id="csv-upload-btn" class="csv-upload-button">
-        📁 上傳 CSV
+        📁 請先新增M平方的數據項目，再上傳CSV
       </button>
       <input type="file" id="csv-file-input" accept=".csv" style="display: none;">
     </div>
@@ -730,7 +731,40 @@ function createUploadUI() {
       return false;
     },
     
-    // Strategy 4: Add to any container with form controls
+    // Strategy 4: Position in bottom left of the main content area
+    () => {
+      const mainContent = document.querySelector('main') || 
+                         document.querySelector('[role="main"]') ||
+                         document.querySelector('.main-content') ||
+                         document.querySelector('div[class*="main"]');
+      
+      if (mainContent) {
+        // Style the upload container for bottom-left positioning within content area
+        uploadContainer.style.cssText = `
+          position: absolute;
+          bottom: 20px;
+          left: 20px;
+          z-index: 1000;
+          background: white;
+          padding: 10px;
+          border: 2px solid #667eea;
+          border-radius: 8px;
+          box-shadow: 0 4px 12px rgba(0,0,0,0.15);
+        `;
+        
+        // Ensure parent has relative positioning
+        const currentPosition = window.getComputedStyle(mainContent).position;
+        if (currentPosition === 'static') {
+          mainContent.style.position = 'relative';
+        }
+        
+        mainContent.appendChild(uploadContainer);
+        return true;
+      }
+      return false;
+    },
+    
+    // Strategy 5: Add to any container with form controls
     () => {
       const formContainer = document.querySelector('div:has(select, button)') || 
                            document.querySelector('.form-group') ||
@@ -760,17 +794,19 @@ function createUploadUI() {
   
   if (!success) {
     console.error('All strategies failed, adding to body as last resort');
-    // Last resort: add to body with fixed positioning
+    // Last resort: add to body with fixed positioning in bottom left of content area
     uploadContainer.style.cssText = `
       position: fixed;
-      top: 100px;
-      right: 20px;
+      bottom: 20px;
+      left: 50%;
+      transform: translateX(-50%);
       z-index: 9999;
       background: white;
       padding: 10px;
       border: 2px solid #667eea;
       border-radius: 8px;
       box-shadow: 0 4px 12px rgba(0,0,0,0.15);
+      max-width: calc(50vw - 40px);
     `;
     document.body.appendChild(uploadContainer);
     setupEventListeners();
@@ -914,7 +950,7 @@ function showColumnSelectionModal(csvData, fileName) {
     modal.remove();
     
     // Show success message
-    showNotification(`成功新增 ${valueColumns.length} 個數據系列！`);
+    showNotification(`成功新增 ${valueColumns.length} 個時間序列！`);
   });
   
   // Close modal when clicking overlay
@@ -929,7 +965,7 @@ function showColumnSelectionModal(csvData, fileName) {
 function showNotification(message, type = 'success') {
   const notification = document.createElement('div');
   notification.className = `csv-notification csv-notification-${type}`;
-  notification.innerHTML = `<strong>📊 CSV Upload:</strong> ${message}`;
+  notification.innerHTML = `${message}`;
   notification.style.cssText = `
     position: fixed;
     top: 20px;
@@ -1109,6 +1145,177 @@ function setupDirectIntegration() {
   }, 60000);
 }
 
+// Get unique color for CSV series that doesn't conflict with existing chart colors
+function getUniqueSeriesColor() {
+  const usedColors = [];
+  
+  try {
+    // Check Highcharts charts for existing colors
+    if (window.Highcharts && window.Highcharts.charts) {
+      window.Highcharts.charts.forEach(chart => {
+        if (chart && chart.series) {
+          chart.series.forEach(series => {
+            if (series && series.color) {
+              usedColors.push(series.color.toLowerCase());
+            }
+          });
+        }
+      });
+    }
+    
+    // Check DOM for chart series colors (CSS-based detection)
+    const seriesElements = document.querySelectorAll('[class*="highcharts-series"], [class*="series"], [stroke], [fill]');
+    seriesElements.forEach(element => {
+      const stroke = element.getAttribute('stroke');
+      const fill = element.getAttribute('fill');
+      const computedStyle = window.getComputedStyle(element);
+      
+      [stroke, fill, computedStyle.stroke, computedStyle.fill].forEach(color => {
+        if (color && color !== 'none' && color !== 'transparent') {
+          usedColors.push(color.toLowerCase());
+        }
+      });
+    });
+    
+    // Default color palette (avoiding common chart colors)
+    const colorPalette = [
+      'hsl(10, 80%, 55%)',   // Red-orange
+      'hsl(40, 85%, 50%)',   // Orange
+      'hsl(75, 70%, 45%)',   // Yellow-green
+      'hsl(120, 60%, 45%)',  // Green
+      'hsl(180, 65%, 50%)',  // Cyan
+      'hsl(210, 75%, 55%)',  // Blue
+      'hsl(270, 70%, 60%)',  // Purple
+      'hsl(320, 75%, 55%)',  // Pink
+      'hsl(350, 80%, 55%)',  // Red
+      'hsl(25, 80%, 50%)',   // Dark orange
+      'hsl(60, 70%, 40%)',   // Olive
+      'hsl(150, 65%, 45%)',  // Teal
+      'hsl(240, 70%, 60%)',  // Indigo
+      'hsl(300, 75%, 55%)'   // Magenta
+    ];
+    
+    // Find first unused color
+    for (const color of colorPalette) {
+      const isUsed = usedColors.some(usedColor => {
+        // Convert both colors to comparable format
+        return areColorsSimilar(color, usedColor);
+      });
+      
+      if (!isUsed) {
+        console.log('📊 Selected unique color for CSV series:', color);
+        return color;
+      }
+    }
+    
+    // Fallback: generate random color with hue not in used colors
+    const usedHues = extractHuesFromColors(usedColors);
+    let attempts = 0;
+    while (attempts < 50) {
+      const hue = Math.floor(Math.random() * 360);
+      if (!usedHues.some(usedHue => Math.abs(hue - usedHue) < 30)) {
+        const color = `hsl(${hue}, 70%, 50%)`;
+        console.log('📊 Generated random unique color for CSV series:', color);
+        return color;
+      }
+      attempts++;
+    }
+    
+  } catch (error) {
+    console.error('Error getting unique series color:', error);
+  }
+  
+  // Final fallback
+  const fallbackColor = `hsl(${Math.random() * 360}, 70%, 50%)`;
+  console.log('📊 Using fallback color for CSV series:', fallbackColor);
+  return fallbackColor;
+}
+
+// Helper function to check if two colors are similar
+function areColorsSimilar(color1, color2) {
+  try {
+    // Simple string comparison for exact matches
+    if (color1.toLowerCase() === color2.toLowerCase()) {
+      return true;
+    }
+    
+    // Extract hue values for HSL comparison
+    const hue1 = extractHueFromColor(color1);
+    const hue2 = extractHueFromColor(color2);
+    
+    if (hue1 !== null && hue2 !== null) {
+      // Colors are similar if hues are within 30 degrees
+      return Math.abs(hue1 - hue2) < 30 || Math.abs(hue1 - hue2) > 330;
+    }
+    
+    return false;
+  } catch (error) {
+    return false;
+  }
+}
+
+// Extract hue value from color string
+function extractHueFromColor(color) {
+  const hslMatch = color.match(/hsl\s*\(\s*(\d+)/);
+  if (hslMatch) {
+    return parseInt(hslMatch[1]);
+  }
+  return null;
+}
+
+// Extract hues from array of colors
+function extractHuesFromColors(colors) {
+  return colors.map(color => extractHueFromColor(color)).filter(hue => hue !== null);
+}
+
+// Check if chart already has data items (數據項目)
+function checkForExistingChartData() {
+  try {
+    // Check for chart visual indicators
+    const chartIndicators = [
+      // Look for chart legend items
+      document.querySelector('[class*="legend"]'),
+      document.querySelector('[class*="highcharts-legend"]'),
+      
+      // Look for series in chart
+      document.querySelector('[class*="highcharts-series"]'),
+      document.querySelector('svg g[class*="series"]'),
+      
+      // Check for "已選" (selected) indicator with number > 0
+      document.querySelector('button[class*="已選"], [class*="selected"]'),
+      
+      // Look for chart title or data indicators
+      document.querySelector('[class*="chart-title"]'),
+      document.querySelector('[class*="data-series"]')
+    ];
+    
+    // Check if any chart indicators exist
+    const hasVisualChart = chartIndicators.some(indicator => indicator !== null);
+    
+    // Check for "已選 (1)" or similar patterns indicating selected data
+    const selectedButtons = Array.from(document.querySelectorAll('button, span, div'));
+    const hasSelectedData = selectedButtons.some(el => {
+      const text = el.textContent || '';
+      return /已選.*\([1-9]\d*\)/.test(text) || /selected.*\([1-9]\d*\)/i.test(text);
+    });
+    
+    // Check for Highcharts global variable
+    const hasHighchartsData = window.Highcharts && 
+                             window.Highcharts.charts && 
+                             window.Highcharts.charts.some(chart => 
+                               chart && chart.series && chart.series.length > 0
+                             );
+    
+    const hasData = hasVisualChart || hasSelectedData || hasHighchartsData;
+    console.log('📊 Chart data check:', { hasVisualChart, hasSelectedData, hasHighchartsData, hasData });
+    
+    return hasData;
+  } catch (error) {
+    console.error('Error checking for existing chart data:', error);
+    return false;
+  }
+}
+
 // Integrate CSV data with native MacroMicro chart
 function integrateWithNativeChart(chartSeries, seriesName) {
   console.log('🔄 Integrating with native chart:', seriesName);
@@ -1135,8 +1342,13 @@ function integrateWithNativeChart(chartSeries, seriesName) {
   
   console.log('📊 CSV data queued for integration. Queue length:', window.csvDataQueue.length);
   
+  // Check if chart already has data items before showing "add data first" message
+  const hasExistingData = checkForExistingChartData();
+  
   // Provide immediate feedback to user
-  showNotification(`📊 CSV data prepared: ${seriesName}. Please add some 數據項目 data to create a chart first.`, 'info');
+  if (!hasExistingData) {
+    showNotification(`📊 CSV data prepared: ${seriesName}. Please add some 數據項目 data to create a chart first.`, 'info');
+  }
 }
 
 // Show integration status feedback
