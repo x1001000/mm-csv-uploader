@@ -687,16 +687,20 @@ function createUploadUI() {
 
   // Try multiple strategies to find the best location
   const strategies = [
-    // Strategy 1: Look for the 新增 button by text content
+    // Strategy 1: Look for the 新增 button by text content and place inline
     () => {
       const buttons = Array.from(document.querySelectorAll('button'));
       const addButton = buttons.find(btn => btn.textContent && btn.textContent.includes('新增'));
       if (addButton) {
-        const parent = addButton.parentElement;
-        if (parent) {
-          parent.appendChild(uploadContainer);
-          return true;
-        }
+        // Insert right after the button (same level, not in parent)
+        addButton.parentNode.insertBefore(uploadContainer, addButton.nextSibling);
+
+        // Ensure inline display with proper alignment
+        uploadContainer.style.display = 'inline-block';
+        uploadContainer.style.marginLeft = '10px';
+        uploadContainer.style.verticalAlign = 'middle';
+
+        return true;
       }
       return false;
     },
